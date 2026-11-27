@@ -1,0 +1,456 @@
+
+\documentclass[12pt,a4paper]{article}
+
+% ------------------------------------------------
+% Packages
+% ------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{setspace}
+
+% ------------------------------------------------
+% Page Configuration
+% ------------------------------------------------
+\geometry{
+	left=2.5cm,
+	right=2.5cm,
+	top=2.5cm,
+	bottom=2.5cm
+}
+
+\onehalfspacing
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue,
+	urlcolor=blue,
+	citecolor=blue,
+	pdftitle={Comparison of Optimization and Fine-Tuning Methods for Gemma-3-1B-IT on SQuAD},
+	pdfauthor={}
+}
+
+\setlist[itemize]{leftmargin=1.5cm}
+\setlist[enumerate]{leftmargin=1.5cm}
+
+\titleformat{\section}
+{\normalfont\Large\bfseries}{\thesection.}{0.6em}{}
+
+\titleformat{\subsection}
+{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+
+% ------------------------------------------------
+% Document
+% ------------------------------------------------
+\begin{document}
+	
+	\begin{titlepage}
+		\centering
+		\vspace*{2cm}
+		
+		{\LARGE\bfseries
+			Comparison of Optimization and Fine-Tuning Methods
+			for the Gemma-3-1B-IT Language Model
+			on the SQuAD Question Answering Task
+			\par}
+		
+		\vspace{1.5cm}
+		
+		{\large Technical Project Documentation\par}
+		
+		\vfill
+		
+		{\large Research and Experimental Report\par}
+		
+		\vspace{1cm}
+	\end{titlepage}
+	
+	\tableofcontents
+	\newpage
+	
+	% ------------------------------------------------
+	\section{Project Introduction}
+	% ------------------------------------------------
+	
+	The objective of this project is to investigate and compare the performance of the Gemma-3-1B-IT language model on reading comprehension and Extractive Question Answering tasks using three different approaches.
+	
+	First, the performance of the original base model is evaluated without applying any fine-tuning. Subsequently, two parameter-efficient adaptation methods, namely the New/Parallel Attention Head Adapter (NHA) and Low-Rank Adaptation (LoRA), are implemented and compared against the base model.
+	
+	The primary goal is to investigate how different model adaptation and fine-tuning strategies affect the model's ability to extract correct answers from textual contexts while maintaining computational efficiency and reducing training costs.
+	
+	% ------------------------------------------------
+	\section{Research Objectives}
+	% ------------------------------------------------
+	
+	The main objectives of this project are:
+	
+	\begin{itemize}
+		\item To evaluate the performance of the base model in a Zero-Shot setting.
+		\item To investigate the effect of introducing a new parallel attention structure on the model's question-answering capabilities.
+		\item To examine the performance of LoRA in fine-tuning the model by training only a subset of additional parameters.
+		\item To compare the different approaches in terms of answer accuracy and extraction quality.
+		\item To investigate the possibility of improving model performance without fully training all parameters of the base model.
+		\item To evaluate Parameter-Efficient Fine-Tuning methods in terms of performance and computational efficiency.
+	\end{itemize}
+	
+	% ------------------------------------------------
+	\section{Base Model}
+	% ------------------------------------------------
+	
+	The following model is used in this project:
+	
+	\begin{table}[h]
+		\centering
+		\begin{tabular}{ll}
+			\toprule
+			\textbf{Property} & \textbf{Description} \\
+			\midrule
+			Model Name & Gemma-3-1B-IT \\
+			Model Identifier & google/gemma-3-1b-it \\
+			Architecture & Transformer-based generative language model \\
+			Number of Parameters & Approximately 1 billion \\
+			Model Type & Instruction-Tuned Language Model \\
+			\bottomrule
+		\end{tabular}
+		\caption{Base model specifications.}
+	\end{table}
+	
+	The base model serves as the reference point for the experiments. In this stage, the original model weights remain unchanged, and the model generates answers using textual inputs containing a context and a question.
+	
+	This evaluation provides a baseline measurement of the model's initial performance and enables a comparison with the fine-tuned approaches.
+	
+	% ------------------------------------------------
+	\section{Dataset}
+	% ------------------------------------------------
+	
+	\subsection{SQuAD v1.1}
+	
+	This project uses the Stanford Question Answering Dataset (SQuAD) version 1.1.
+	
+	SQuAD is a standard benchmark dataset for evaluating reading comprehension-based question answering systems. Each sample consists of a textual context, a question, and the corresponding answer.
+	
+	The answers are specified as text spans within the provided context. Therefore, the model is expected to understand the content of the passage and identify the appropriate answer.
+	
+	\subsection{Sample Structure}
+	
+	Each sample consists of three main components:
+	
+	\begin{itemize}
+		\item \textbf{Context:} The reference passage used to answer the question.
+		\item \textbf{Question:} A question related to the provided passage.
+		\item \textbf{Answer:} The correct answer extracted from the context.
+	\end{itemize}
+	
+	\subsection{Data Splitting}
+	
+	The training and evaluation data are obtained from the SQuAD dataset. The original validation set is divided into two separate subsets for validation and testing, allowing model performance to be monitored during training and evaluated in the final evaluation stage.
+	
+	In the implemented version, a limited number of samples are selected to ensure that the experiments can be conducted within the available computational resources.
+	
+	% ------------------------------------------------
+	\section{Method 1: Base Model Evaluation (Zero-Shot)}
+	% ------------------------------------------------
+	
+	In the Zero-Shot approach, the base model is evaluated on the test set without performing any fine-tuning or modifying its original weights.
+	
+	The context and question are provided to the model, which generates an answer based on its previously acquired knowledge and learned capabilities.
+	
+	\subsection{Execution Steps}
+	
+	The evaluation procedure consists of the following steps:
+	
+	\begin{enumerate}
+		\item Loading the Gemma-3-1B-IT model.
+		\item Preparing the context and question.
+		\item Constructing the appropriate model input using a conversational template.
+		\item Generating an answer using Greedy Decoding.
+		\item Extracting the final generated answer.
+		\item Comparing the model prediction with the reference answer.
+		\item Calculating the Exact Match and Token-level F1 metrics.
+	\end{enumerate}
+	
+	\subsection{Purpose of This Stage}
+	
+	This approach serves as the baseline for measuring the model's initial performance. Its results are subsequently compared with those obtained using the other two methods.
+	
+	% ------------------------------------------------
+	\section{Method 2: New/Parallel Attention Head Adapter (NHA)}
+	% ------------------------------------------------
+	
+	In this approach, a new attention structure is introduced in parallel with the model's original attention mechanism.
+	
+	Rather than completely modifying the existing attention structure, an additional attention branch is incorporated into the model. This branch processes the input information through an independent learning pathway.
+	
+	\subsection{Core Idea}
+	
+	The original attention structure is preserved, while a new Attention Head is added in parallel. The output of this additional branch is combined with the output of the original attention mechanism and passed to the subsequent processing pathway.
+	
+	This design enables the model to learn additional patterns from the training data while preserving the original model architecture and weights.
+	
+	\subsection{Architecture of the Additional Module}
+	
+	The newly introduced module consists of the following components:
+	
+	\begin{itemize}
+		\item \textbf{Down Projection:} Reduces the dimensionality of the input representation to a more compact feature space.
+		
+		\item \textbf{ReLU Activation:} Introduces non-linearity into the processing pathway.
+		
+		\item \textbf{Dropout:} Helps reduce the risk of overfitting during training.
+		
+		\item \textbf{Query Projection:} Generates Query vectors.
+		
+		\item \textbf{Key Projection:} Generates Key vectors.
+		
+		\item \textbf{Value Projection:} Generates Value vectors.
+		
+		\item \textbf{Rotary Positional Embedding (RoPE):} Incorporates positional information into the Query and Key representations.
+		
+		\item \textbf{Causal Attention:} Computes attention while preventing access to future token positions.
+		
+		\item \textbf{Output Projection:} Transforms the attention output into a dimensional space suitable for combination with the original pathway.
+	\end{itemize}
+	
+	\subsection{Output Combination}
+	
+	After processing, the output of the new attention module is added to the output of the original attention mechanism.
+	
+	Consequently, the model can simultaneously utilize information from both the original pathway and the newly introduced attention pathway.
+	
+	\subsection{Training Strategy}
+	
+	In this approach, the original weights of the base model are kept frozen, while the parameters of the additional attention structure are trained.
+	
+	This strategy makes it possible to investigate the effect of introducing an independent attention pathway on the model's question-answering performance.
+	
+	% ------------------------------------------------
+	\section{Method 3: Low-Rank Adaptation (LoRA)}
+	% ------------------------------------------------
+	
+	LoRA is a Parameter-Efficient Fine-Tuning (PEFT) method that enables large language models to be adapted to new tasks without requiring all model weights to be fully trained.
+	
+	In this method, the original model weights remain frozen, and the changes required for learning the new task are represented through trainable low-rank matrices.
+	
+	\subsection{Core Idea of LoRA}
+	
+	Instead of directly updating the original weight matrix, the weight update is represented as the product of two smaller matrices.
+	
+	This update can be expressed as:
+	
+	\begin{equation}
+		\Delta W = BA
+	\end{equation}
+	
+	where:
+	
+	\begin{itemize}
+		\item $A$: The low-rank decomposition matrix associated with the dimensionality reduction.
+		\item $B$: The matrix that maps the low-rank representation back to the original output dimensionality.
+		\item $r$: The rank of the low-rank matrices, which determines their compression level and the capacity of the additional trainable parameters.
+	\end{itemize}
+	
+	In this approach, the original model weights remain frozen, and only the parameters associated with the LoRA matrices are trained.
+	
+	\subsection{LoRA Configuration}
+	
+	The following hyperparameters are used in the implementation:
+	
+	\begin{itemize}
+		\item \textbf{Rank ($r$):} 17
+		\item \textbf{LoRA Alpha:} 17
+		\item \textbf{LoRA Dropout:} 0.1
+		\item \textbf{Training Method:} Parameter-Efficient Fine-Tuning
+		\item \textbf{Base Model:} Gemma-3-1B-IT
+		\item \textbf{Implementation Library:} PEFT
+	\end{itemize}
+	
+	\subsection{Target Modules in LoRA}
+	
+	In this project, LoRA is not restricted to the Attention layers. In addition to the attention projections, the main MLP (Feed-Forward Network) layers are also included in the list of target modules.
+	
+	The target modules are divided into two groups:
+	
+	\subsubsection{A. Attention Modules}
+	
+	\begin{itemize}
+		\item \textbf{q\_proj:} Query projection; generates Query representations used in the attention computation.
+		
+		\item \textbf{k\_proj:} Key projection; generates Key representations used to determine the relationships between tokens.
+		
+		\item \textbf{v\_proj:} Value projection; generates the information that is combined according to the attention weights.
+		
+		\item \textbf{o\_proj:} Output projection; transforms the attention output into the representation space required by the subsequent layer.
+	\end{itemize}
+	
+	\subsubsection{B. MLP / Feed-Forward Modules}
+	
+	\begin{itemize}
+		\item \textbf{gate\_proj:} The projection associated with the gating pathway in the MLP structure, which controls information flow in the gated activation architecture.
+		
+		\item \textbf{up\_proj:} The up-projection layer, which maps representations into a higher-dimensional space within the Feed-Forward block.
+		
+		\item \textbf{down\_proj:} The down-projection layer, which transforms the processed representation back to the model's original dimensionality.
+	\end{itemize}
+	
+	\subsection{Complete List of Target Modules}
+	
+	The target modules are defined in the LoRA implementation as follows:
+	
+	\begin{center}
+		\begin{tabular}{llll}
+			\toprule
+			\texttt{q\_proj} & \texttt{k\_proj} & \texttt{v\_proj} & \texttt{o\_proj} \\
+			\texttt{gate\_proj} & \texttt{up\_proj} & \texttt{down\_proj} & \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	Therefore, LoRA is applied to both the Attention and Feed-Forward components of the model in this project.
+	
+	\subsection{Advantages of LoRA}
+	
+	The main advantages of using LoRA include:
+	
+	\begin{itemize}
+		\item Reducing the number of trainable parameters.
+		\item Lowering memory consumption compared with full fine-tuning.
+		\item Preserving the original model weights.
+		\item Enabling the storage of a small adapter instead of saving the entire model again.
+		\item Supporting model adaptation to different tasks.
+		\item Being suitable for environments with limited computational resources.
+	\end{itemize}
+	
+	% ------------------------------------------------
+	\section{Training Procedure}
+	% ------------------------------------------------
+	
+	For both NHA and LoRA, the training process is designed to teach the model to generate correct answers to questions based on the provided context.
+	
+	\subsection{General Training Steps}
+	
+	The overall training procedure consists of the following steps:
+	
+	\begin{enumerate}
+		\item Loading the dataset.
+		\item Preparing and cleaning the text data.
+		\item Constructing the input format containing the Context and Question.
+		\item Tokenizing the inputs and target answers.
+		\item Preparing the Labels for loss computation.
+		\item Loading the base model.
+		\item Applying the selected training structure, either NHA or LoRA.
+		\item Keeping the original base model weights frozen.
+		\item Training the additional parameters.
+		\item Evaluating model performance on the validation set.
+		\item Saving training checkpoints.
+		\item Selecting the best checkpoint based on validation performance.
+	\end{enumerate}
+	
+	\subsection{Objective Function}
+	
+	The model is trained using the Cross-Entropy Loss function to increase the probability assigned to the expected answer tokens.
+	
+	The training objective is to minimize the discrepancy between the tokens generated by the model and the corresponding reference answer tokens.
+	
+	% ------------------------------------------------
+	\section{Evaluation Metrics}
+	% ------------------------------------------------
+	
+	Two standard evaluation metrics used in the SQuAD benchmark are employed to assess model performance.
+	
+	\subsection{Exact Match (EM)}
+	
+	The Exact Match metric determines whether the generated answer exactly matches the reference answer after normalization.
+	
+	If the predicted answer and the reference answer are identical, the sample receives a score of 1; otherwise, it receives a score of 0.
+	
+	The average score across all evaluated samples is then calculated and converted into a percentage.
+	
+	This metric measures the proportion of predictions that exactly match the reference answers.
+	
+	\subsection{Token-Level F1 Score}
+	
+	The Token-level F1 metric measures the overlap between the tokens in the generated answer and those in the reference answer.
+	
+	Precision and Recall are calculated based on the tokens shared by the predicted answer and the reference answer.
+	
+	The F1 score is defined as:
+	
+	\begin{equation}
+		F1 = 2 \times
+		\frac{Precision \times Recall}
+		{Precision + Recall}
+	\end{equation}
+	
+	Unlike Exact Match, this metric also assigns partial credit to answers that provide some of the correct information.
+	
+	\subsection{Answer Normalization}
+	
+	Before calculating the evaluation metrics, the answers are normalized. This process includes:
+	
+	\begin{itemize}
+		\item Converting all characters to lowercase.
+		\item Removing punctuation marks.
+		\item Removing common English articles.
+		\item Removing extra whitespace.
+	\end{itemize}
+	
+	These operations reduce the impact of superficial and non-semantic differences during evaluation.
+	
+	% ------------------------------------------------
+	\section{Comparative Experimental Design}
+	% ------------------------------------------------
+	
+	In this project, the three approaches are investigated within a shared evaluation framework.
+	
+	\subsection{Methods Under Comparison}
+	
+	\paragraph{Method 1: Base Model (Zero-Shot)}
+	
+	The original base model is evaluated without training or modification of its weights.
+	
+	\paragraph{Method 2: NHA}
+	
+	The base model is augmented with a new parallel attention structure, and the additional parameters are trained.
+	
+	\paragraph{Method 3: LoRA}
+	
+	The base model is adapted through trainable low-rank parameters applied to the Attention and Feed-Forward modules.
+	
+	\subsection{Comparison Criteria}
+	
+	The approaches are compared using the following criteria:
+	
+	\begin{itemize}
+		\item Exact Match (EM).
+		\item Token-level F1.
+		\item Number of evaluated samples.
+		\item Number of trainable parameters.
+		\item Memory consumption.
+		\item Training time.
+		\item Computational cost.
+	\end{itemize}
+	
+	Comparing these approaches provides insight into the differences between adapter-based fine-tuning, attention-structure adaptation, and LoRA.
+	
+	% ------------------------------------------------
+	\section{Conclusion}
+	% ------------------------------------------------
+	
+	This project is designed to investigate different approaches for adapting language models to reading comprehension-based question answering tasks.
+	
+	Within this framework, the performance of the base model in a Zero-Shot setting is used as the baseline and compared with two approaches: NHA and LoRA.
+	
+	The NHA method introduces a new parallel attention structure, enabling the model to learn additional parameters. In contrast, LoRA applies the changes required for model adaptation through trainable low-rank matrices in a parameter-efficient manner.
+	
+	This comparison aims to investigate answer quality, the efficiency of methods that train only a limited number of parameters, and the applicability of these approaches to language models operating under limited computational resources.
+	
+	The experimental results can contribute to a better understanding of the advantages, limitations, and differences between Parameter-Efficient Fine-Tuning methods and adapter-based architectures in natural language understanding tasks.
+	
+\end{document}

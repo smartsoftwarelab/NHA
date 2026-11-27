@@ -1,0 +1,580 @@
+
+\documentclass[12pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{titlesec}
+
+% Page settings
+\geometry{
+	left=2.5cm,
+	right=2.5cm,
+	top=2.5cm,
+	bottom=2.5cm
+}
+
+% Hyperlink settings
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue,
+	urlcolor=blue,
+	citecolor=blue
+}
+
+% Code settings
+\lstset{
+	basicstyle=\ttfamily\small,
+	breaklines=true,
+	frame=single,
+	backgroundcolor=\color{gray!8},
+	columns=fullflexible
+}
+
+% Title formatting
+\titleformat{\section}
+{\Large\bfseries}
+{\thesection.}{0.5em}{}
+
+\titleformat{\subsection}
+{\large\bfseries}
+{\thesubsection.}{0.5em}{}
+
+% Document information
+\title{
+	\textbf{Comparison of Parameter-Efficient Fine-Tuning (PEFT) Methods}\\
+	\large on GPT-2 Medium for Question Answering
+}
+
+\author{}
+\date{}
+
+\begin{document}
+	
+	\maketitle
+	
+	\section{Project Overview}
+	
+	This project aims to investigate and compare different
+	Parameter-Efficient Fine-Tuning (PEFT) methods applied to
+	the GPT-2 Medium language model for the Question Answering task.
+	
+	Instead of performing full fine-tuning of the model,
+	this project employs methods that adapt the model to the
+	target task by introducing or modifying only a limited
+	number of trainable parameters.
+	
+	In this approach, the original weights of the base model
+	remain frozen, and only the parameters associated with
+	the newly introduced or designated components are updated
+	during training.
+	
+	The three methods investigated in this project are:
+	
+	\begin{enumerate}
+		\item NHA
+		\item LoRA (Low-Rank Adaptation)
+		\item Standard Adapter
+	\end{enumerate}
+	
+	The primary objective is to compare the performance of
+	different PEFT methods on the same task under approximately
+	identical training configurations.
+	
+	\section{Base Model}
+	
+	The base model used across all three methods is:
+	
+	\begin{itemize}
+		\item \textbf{Model:} GPT-2 Medium
+		\item \textbf{Hidden Size:} 1024
+		\item \textbf{Number of Transformer Layers:} 24
+		\item \textbf{Tokenizer:} GPT-2 Tokenizer
+		\item \textbf{Maximum Sequence Length:} 512 tokens
+	\end{itemize}
+	
+	The model is loaded using the Hugging Face Transformers
+	library. In all three approaches, the original parameters
+	of the base model are frozen. Consequently, training is
+	primarily performed on the parameters associated with
+	the corresponding PEFT method.
+	
+	\section{Dataset}
+	
+	The SQuAD v1.1 (Stanford Question Answering Dataset)
+	is used for model training and evaluation.
+	
+	This dataset consists of context passages, questions
+	associated with each passage, and answers extracted
+	from the corresponding contexts.
+	
+	\subsection{Dataset Files}
+	
+	\begin{itemize}
+		\item \texttt{train-v1.1.json} -- Training set
+		\item \texttt{dev-v1.1.json} -- Validation and evaluation set
+	\end{itemize}
+	
+	If the dataset files are not available locally,
+	the code supports their automatic download.
+	
+	\subsection{Model Input Format}
+	
+	Each sample is converted into the following textual format:
+	
+	\begin{lstlisting}
+		Context: Paris is the capital of France.
+		Question: What is the capital of France?
+		Answer: Paris
+	\end{lstlisting}
+	
+	In this approach, the model is trained as an autoregressive
+	language model to generate the answer following the provided
+	context and question.
+	
+	The samples are tokenized using the GPT-2 Tokenizer,
+	with a maximum sequence length of 512 tokens.
+	Padding is applied to create batches of uniform length,
+	and the End-of-Sequence (EOS) token is used as the
+	padding token.
+	
+	\section{Method 1: NHA}
+	
+	In the first approach, a new attention module based on
+	the Parallel Houlsby Attention architecture is added to
+	each Transformer block of GPT-2.
+	
+	This module operates as a parallel attention pathway
+	alongside the original model architecture, establishing
+	an independent attention branch based on the outputs
+	of the Transformer layers.
+	
+	\subsection{Module Architecture}
+	
+	The newly introduced module consists of the following
+	components:
+	
+	\begin{itemize}
+		\item A Linear layer for generating Query, Key,
+		and Value representations.
+		\item A Scaled Dot-Product Attention mechanism.
+		\item A Causal Mask to prevent access to future tokens.
+		\item A Padding Mask, when applicable.
+		\item A Bottleneck Adapter structure consisting of
+		Down-Projection and Up-Projection layers.
+		\item ReLU activation function.
+		\item Dropout.
+	\end{itemize}
+	
+	\subsection{Configuration}
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{NHA Configuration}
+		\begin{tabular}{lc}
+			\toprule
+			\textbf{Parameter} & \textbf{Value} \\
+			\midrule
+			Bottleneck Dimension & 64 \\
+			Adapter Inner Dimension & 32 \\
+			Activation Function & ReLU \\
+			Dropout & 0.1 \\
+			Number of Attention Heads & 1 \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	In this method, Query, Key, and Value representations
+	are first extracted from the input representations.
+	Attention computations are then performed while applying
+	the causal mask.
+	
+	The resulting attention output is passed through the
+	bottleneck structure. After applying the ReLU activation
+	function and the final projection, the output is mapped
+	back to the original feature space of the model.
+	
+	The new module is incorporated into each of the 24
+	Transformer blocks. PyTorch Hooks are used to activate
+	this additional pathway alongside the original model
+	architecture.
+	
+	\subsection{Training}
+	
+	The original GPT-2 weights remain frozen, and only
+	the parameters associated with the
+	\texttt{houlsby\_attn\_head} modules are trainable.
+	
+	Furthermore, the final projection layer of the newly
+	introduced module is initialized with zero weights
+	and zero bias.
+	
+	This initialization strategy ensures that the additional
+	pathway does not introduce an abrupt change in the
+	model's output at the beginning of training.
+	
+	\section{Method 2: LoRA (Low-Rank Adaptation)}
+	
+	In the LoRA approach, instead of directly updating
+	the original model weights, a trainable low-rank
+	pathway is introduced into specific GPT-2 layers.
+	
+	In this implementation, the original layer weights
+	remain frozen, while the learnable updates are applied
+	through two low-rank matrices, A and B.
+	
+	The output of the LoRA module is calculated as follows:
+	
+	\begin{equation}
+		y = W_0x + \frac{\alpha}{r}BAx
+	\end{equation}
+	
+	Where:
+	
+	\begin{itemize}
+		\item $W_0$: Frozen weight matrix of the original layer.
+		\item $A$ and $B$: Trainable LoRA matrices.
+		\item $r$: Rank of the low-rank decomposition.
+		\item $\alpha$: Scaling factor.
+		\item $x$: Input to the layer.
+	\end{itemize}
+	
+	In this implementation, matrix A is initialized using
+	Kaiming Uniform initialization, while matrix B is
+	initialized with zeros.
+	
+	\subsection{Target Modules in LoRA}
+	
+	In this project, LoRA is applied to the following modules:
+	
+	\begin{lstlisting}[language=Python]
+		lora_target = ["c_attn", "c_proj", "c_fc"]
+	\end{lstlisting}
+	
+	Therefore, the target modules used in the LoRA
+	implementation are \texttt{c\_attn},
+	\texttt{c\_proj}, and \texttt{c\_fc}.
+	
+	These modules belong to the Attention and MLP
+	components of the GPT-2 Transformer blocks.
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{LoRA Target Modules}
+		\begin{tabular}{lll}
+			\toprule
+			\textbf{Target Module} &
+			\textbf{Location in GPT-2} &
+			\textbf{Description} \\
+			\midrule
+			\texttt{c\_attn} &
+			Attention &
+			Query, Key, and Value projection \\
+			\texttt{c\_proj} &
+			Attention and MLP &
+			Output projection layers \\
+			\texttt{c\_fc} &
+			MLP &
+			Fully Connected input layer \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\textbf{Note:} In the implementation, the
+	\texttt{c\_proj} module is replaced in both
+	\texttt{block.attn.c\_proj} and
+	\texttt{block.mlp.c\_proj}.
+	
+	Similarly, \texttt{c\_fc} is replaced in the MLP
+	component, while \texttt{c\_attn} is replaced
+	in the Attention component with their corresponding
+	LoRA modules.
+	
+	The \texttt{lm\_head} layer is intentionally excluded
+	from the target modules because its weights are tied
+	to the model's embedding weights.
+	
+	Excluding this layer from LoRA is intended to avoid
+	potential issues associated with shared weights and
+	to maintain a fair comparison between the methods.
+	
+	\subsection{LoRA Configuration}
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{LoRA Configuration}
+		\begin{tabular}{lc}
+			\toprule
+			\textbf{Parameter} & \textbf{Value} \\
+			\midrule
+			Rank ($r$) & 14 \\
+			Alpha ($\alpha$) & 14 \\
+			Scaling & 1 \\
+			LoRA Dropout & 0.1 \\
+			Target Modules &
+			\texttt{c\_attn}, \texttt{c\_proj}, \texttt{c\_fc} \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	According to the following relationship:
+	
+	\begin{equation}
+		\text{Scaling} = \frac{\alpha}{r}
+		= \frac{14}{14} = 1
+	\end{equation}
+	
+	The LoRA scaling factor in this implementation
+	is therefore equal to 1.
+	
+	\section{Method 3: Standard Adapter}
+	
+	In the Standard Adapter approach, Adapter modules
+	are incorporated into the Transformer blocks.
+	
+	These modules follow a bottleneck architecture that
+	first projects the input representations into a
+	lower-dimensional space and then projects them back
+	to the original model dimension.
+	
+	\subsection{Adapter Architecture}
+	
+	The Standard Adapter architecture consists of
+	the following components:
+	
+	\begin{enumerate}
+		\item \textbf{Down-Projection:} Reduces the
+		dimensionality of the input representations.
+		\item \textbf{ReLU Activation:} Introduces
+		non-linearity.
+		\item \textbf{Up-Projection:} Projects the
+		representations back to the original feature dimension.
+		\item \textbf{Dropout:} Helps reduce overfitting.
+	\end{enumerate}
+	
+	This architecture enables the model to learn additional
+	task-specific representations using a relatively small
+	number of trainable parameters.
+	
+	\subsection{Configuration}
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Standard Adapter Configuration}
+		\begin{tabular}{lc}
+			\toprule
+			\textbf{Parameter} & \textbf{Value} \\
+			\midrule
+			Bottleneck Dimension & 112 \\
+			Activation Function & ReLU \\
+			Dropout & 0.1 \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	In this method, Adapter modules are incorporated into
+	the Transformer blocks while the original model weights
+	remain frozen.
+	
+	Only the parameters associated with
+	\texttt{standard\_adapter} are enabled for training.
+	
+	The bottleneck dimension is set to 112 to make the
+	number of trainable parameters in this method as close
+	as possible to those of LoRA and NHA.
+	
+	This allows for a more meaningful comparison of the
+	methods in terms of their trainable parameter budgets.
+	
+	\section{Common Training Configuration}
+	
+	To ensure consistent and approximately fair comparison
+	conditions, the main training configurations are kept
+	identical across all three methods.
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Common Training Configuration}
+		\begin{tabular}{lc}
+			\toprule
+			\textbf{Parameter} & \textbf{Value} \\
+			\midrule
+			Learning Rate & $1 \times 10^{-4}$ \\
+			Optimizer & AdamW \\
+			Weight Decay & 0.01 \\
+			Number of Epochs & 3 \\
+			Batch Size & 32 \\
+			Maximum Sequence Length & 512 \\
+			Evaluation Samples & 2000 \\
+			Dropout & 0.1 \\
+			Random Seed & 40 \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	The following procedures are applied during training:
+	
+	\begin{itemize}
+		\item The original weights of the base model are frozen.
+		\item Only the parameters associated with the
+		corresponding PEFT method are trained.
+		\item Gradient Clipping is applied with a maximum
+		norm of 1.0.
+		\item Mixed Precision Training using FP16 is enabled
+		when a GPU is available.
+		\item The loss associated with padding tokens is
+		excluded from loss computation.
+		\item The model is evaluated on the Dev set at the
+		end of each epoch.
+	\end{itemize}
+	
+	\section{Evaluation Metrics}
+	
+	Model performance is evaluated using two primary
+	metrics for the Question Answering task.
+	
+	\subsection{Exact Match (EM)}
+	
+	The Exact Match metric determines whether the
+	generated answer exactly matches the reference answer
+	after normalization.
+	
+	If the predicted answer and the reference answer
+	are identical after normalization, the EM score is 1;
+	otherwise, it is 0.
+	
+	\subsection{F1 Score}
+	
+	The F1 metric measures the overlap between the tokens
+	in the predicted answer and those in the reference
+	answer, providing a balance between Precision and Recall.
+	
+	Compared with Exact Match, this metric is more flexible
+	because it also assigns credit to answers that contain
+	some of the correct tokens, even when they do not
+	exactly match the reference answer.
+	
+	\subsection{Best Epoch Selection}
+	
+	During training, Dev Loss is used as the primary
+	criterion for selecting the best model.
+	
+	At the end of each epoch, the Dev Loss is calculated.
+	If it decreases compared with previous epochs,
+	the corresponding checkpoint is saved as the best model.
+	
+	Additionally, F1 and EM scores are calculated and
+	recorded during training to monitor the model's
+	performance throughout the training process.
+	
+	\section{Checkpoint Saving and Management}
+	
+	Separate checkpoint directories are defined for
+	each method.
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Checkpoint Directories}
+		\begin{tabular}{ll}
+			\toprule
+			\textbf{Method} & \textbf{Checkpoint Directory} \\
+			\midrule
+			NHA & \texttt{checkpoints} \\
+			LoRA & \texttt{checkpoints\_lora} \\
+			Standard Adapter & \texttt{checkpoints\_adapter} \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	During training, a checkpoint is saved after each epoch.
+	
+	Furthermore, the best checkpoint, selected based on
+	Dev Loss, is saved in \texttt{best\_checkpoint.pt},
+	while information about the selected epoch is stored
+	in \texttt{best\_epoch.json}.
+	
+	The training history is also saved in
+	\texttt{training\_history.json}.
+	
+	After training is completed, final evaluation is
+	performed using the best checkpoint, and the results
+	are saved in:
+	
+	\begin{lstlisting}
+		final_evaluation_results.json
+	\end{lstlisting}
+	
+	This file contains information such as:
+	
+	\begin{itemize}
+		\item Best Epoch
+		\item Number of Evaluation Samples
+		\item Number of Errors
+		\item Exact Match
+		\item F1 Score
+		\item Predicted Answers
+		\item Reference Answers
+		\item Context and Question Text for Each Sample
+	\end{itemize}
+	
+	\section{Final Comparison of the Methods}
+	
+	In the final stage of the project, the evaluation
+	results of the three methods are loaded from their
+	respective final evaluation files and presented
+	in a comparative table.
+	
+	The comparison criteria include:
+	
+	\begin{itemize}
+		\item Exact Match (EM)
+		\item F1 Score
+		\item Best Epoch
+		\item Number of Evaluation Samples
+		\item Number of Answer Generation Errors
+	\end{itemize}
+	
+	Additionally, comparative plots for F1 and EM are
+	generated to provide a visual analysis of the
+	performance of the different methods.
+	
+	To identify the best-performing approach, the methods
+	are ranked according to their F1 scores.
+	
+	The method achieving the highest F1 score is
+	identified as the best-performing method.
+	
+	\section{Conclusion}
+	
+	In this project, three Parameter-Efficient Fine-Tuning
+	methods, namely NHA, LoRA, and Standard Adapter,
+	are implemented and evaluated on the GPT-2 Medium
+	model for the Question Answering task using the
+	SQuAD v1.1 dataset.
+	
+	By keeping the original model weights frozen and
+	training only the additional parameters, the project
+	aims to provide a comparative evaluation of these
+	methods in terms of their Question Answering performance.
+	
+	Exact Match and F1 Score are used to evaluate
+	answer quality, while Dev Loss is employed to
+	select the best training epoch.
+	
+	This framework provides a consistent experimental
+	setting for investigating model performance,
+	trainable parameter efficiency, and the comparative
+	effectiveness of different PEFT methods using
+	the same base model and target task.
+	
+\end{document}

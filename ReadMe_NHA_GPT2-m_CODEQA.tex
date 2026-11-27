@@ -1,0 +1,314 @@
+
+\documentclass[12pt,a4paper]{article}
+
+% -------------------- Packages --------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\geometry{margin=1in}
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue,
+	urlcolor=blue,
+	citecolor=blue
+}
+
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+% -------------------- Code Formatting --------------------
+\lstset{
+	basicstyle=\ttfamily\small,
+	frame=single,
+	breaklines=true,
+	backgroundcolor=\color{gray!5},
+	showstringspaces=false
+}
+
+% -------------------- Document --------------------
+\begin{document}
+	
+	\begin{center}
+		{\LARGE \textbf{Comparison of Parameter-Efficient Fine-Tuning Methods for GPT-2 in CodeQA}}\\[0.5em]
+	\end{center}
+	
+	% ======================================================
+	\section{Project Introduction}
+	% ======================================================
+	
+	The objective of this project is to investigate and compare several parameter-efficient fine-tuning methods for language models in the Code Question Answering (Code QA) task. GPT-2 Medium is employed as the base model, and the performance of different fine-tuning approaches is compared.
+	
+	The implemented methods in this project are:
+	
+	\begin{enumerate}
+		\item NHA
+		\item Low-Rank Adaptation (LoRA)
+		\item Standard Houlsby Adapter
+	\end{enumerate}
+	
+	The purpose of this comparison is to investigate the differences among these architectures in terms of generated response quality, training efficiency, and the number of trainable parameters.
+	
+	% ======================================================
+	\section{Base Model}
+	% ======================================================
+	
+	GPT-2 Medium is used as the base model in this project.
+	
+	GPT-2 is a language model based on the Transformer architecture and a decoder-only structure, designed for autoregressive text generation. Using its pre-trained weights, the model is capable of learning linguistic patterns and generating text.
+	
+	In this project, the base model is adapted to answer programming-related questions using different Parameter-Efficient Fine-Tuning (PEFT) methods.
+	
+	% ======================================================
+	\section{Dataset}
+	% ======================================================
+	
+	The Glaive Python Code QA dataset is used for training and evaluating the model. This dataset contains question-answering samples related to Python programming and is used to train the model to understand programming questions and generate relevant responses.
+	
+	The dataset samples are provided to the model as textual input-output pairs, enabling it to generate appropriate answers based on the given questions.
+	
+	Data preprocessing is performed to prepare the inputs and make the samples compatible with the training requirements and model architecture.
+	
+	% ======================================================
+	\section{Methods}
+	% ======================================================
+	
+	\subsection{Proposed NHA Method}
+	
+	In this project, the Parallel Houlsby Attention Adapter architecture, referred to as NHA, is employed. The objective of this method is to introduce an adaptation pathway into the original model architecture, enabling the model to specialize in the Code QA task without retraining all parameters of the base model.
+	
+	In the NHA architecture, the adapter pathway operates in parallel with the main processing pathway, and its output is combined with the output of the original pathway. This structure enables the model to learn task-specific modifications while largely preserving the original model weights.
+	
+	The main advantages of this approach include:
+	
+	\begin{itemize}
+		\item Reducing the number of trainable parameters.
+		\item Preserving the original model weights.
+		\item Enabling adaptation to specialized tasks.
+		\item Reducing fine-tuning costs compared to full model training.
+	\end{itemize}
+	
+	% ------------------------------------------------------
+	\subsection{LoRA (Low-Rank Adaptation)}
+	% ------------------------------------------------------
+	
+	LoRA, or Low-Rank Adaptation, is a Parameter-Efficient Fine-Tuning method that adapts a model to a new task by introducing trainable low-rank matrices into selected parts of the model.
+	
+	Instead of directly updating all the weights of the original model, LoRA applies learned modifications through low-rank matrices. Consequently, the number of trainable parameters is reduced, allowing the model to be fine-tuned with lower computational costs.
+	
+	In this implementation, LoRA is applied to GPT-2 Medium, and similar training settings are used to facilitate comparison with the NHA method.
+	
+	\subsubsection{LoRA Configuration}
+	
+	The LoRA configuration is as follows:
+	
+	\begin{itemize}
+		\item Rank ($r$): 14
+		\item LoRA Alpha: 14
+		\item LoRA Dropout: 0.1
+		\item Learning Rate: 0.0001
+		\item Number of Epochs: 3
+		\item Batch Size: 50
+		\item Maximum Sequence Length: 512
+	\end{itemize}
+	
+	\subsubsection{LoRA Target Modules}
+	
+	One of the most important aspects of the LoRA implementation is the selection of target modules to which the low-rank matrices are applied. In this project, the target modules are defined as follows:
+	
+	\begin{lstlisting}
+		lora_target = ["c_attn", "c_proj", "c_fc"]
+	\end{lstlisting}
+	
+	This configuration enables LoRA to modify important components of the Transformer architecture, including the Attention and Feed-Forward Network (FFN).
+	
+	\paragraph{1. \texttt{c\_attn}}
+	
+	This module corresponds to the projection layer in the Self-Attention mechanism, which generates the Query, Key, and Value vectors. Applying LoRA to this module enables the model to adapt how it attends to input information according to the Code QA task.
+	
+	\paragraph{2. \texttt{c\_proj}}
+	
+	This module corresponds to an output projection layer in GPT-2. In GPT-2, the name \texttt{c\_proj} is used for the output projection in the Attention component as well as for the output projection of the Feed-Forward Network. Applying LoRA to this module enables the model to adapt the outputs of these components to code-related response patterns.
+	
+	\paragraph{3. \texttt{c\_fc}}
+	
+	This module corresponds to the input fully connected layer of the Feed-Forward Network. Applying LoRA to \texttt{c\_fc} enables the model to optimize intermediate representations and nonlinear information processing for the Code QA task.
+	
+	Overall, selecting these three target modules allows LoRA to extend beyond a single component of the Transformer and apply low-rank adaptations to both the Attention and Feed-Forward pathways.
+	
+	% ------------------------------------------------------
+	\subsection{Standard Houlsby Adapter}
+	% ------------------------------------------------------
+	
+	In the Standard Houlsby Adapter method, adapter modules are inserted into the original model layers to learn task-specific information using a small set of dedicated parameters.
+	
+	In this implementation, two adapters are inserted into each Transformer block:
+	
+	\begin{itemize}
+		\item An Attention adapter.
+		\item A Feed-Forward Network (FFN) adapter.
+	\end{itemize}
+	
+	Each adapter follows a bottleneck structure. First, the dimensionality of the input representation is reduced. Next, an activation function is applied, and finally, the representation is projected back to its original dimensionality. Residual connections are also incorporated into the adapter structure.
+	
+	The configuration of this method is as follows:
+	
+	\begin{itemize}
+		\item Adapter Bottleneck: 56
+		\item Number of Adapters per Layer: 2
+		\item Activation Function: ReLU
+		\item Dropout: 0.1
+		\item Learning Rate: 0.0001
+		\item Epochs: 3
+		\item Batch Size: 50
+		\item Maximum Sequence Length: 512
+	\end{itemize}
+	
+	This architecture is designed to reduce the number of trainable parameters while preserving the weights of the base model.
+	
+	% ======================================================
+	\section{Training Configuration}
+	% ======================================================
+	
+	To establish comparable experimental conditions across the different methods, similar training configurations are used.
+	
+	\begin{table}[h!]
+		\centering
+		\caption{Training Configuration}
+		\begin{tabular}{ll}
+			\toprule
+			\textbf{Parameter} & \textbf{Value} \\
+			\midrule
+			Base Model & GPT-2 Medium \\
+			Learning Rate & 0.0001 \\
+			Number of Epochs & 3 \\
+			Batch Size & 50 \\
+			Maximum Sequence Length & 512 \\
+			Dropout & 0.1 \\
+			Optimizer & AdamW \\
+			Weight Decay & 0.01 \\
+			Random Seed & 46 \\
+			Validation Split & 10\% \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	The AdamW optimizer is used during training. Mixed precision is also enabled when a GPU is available to improve computational efficiency.
+	
+	Gradient clipping with a maximum value of 1.0 is employed in the training loop to prevent gradient instability.
+	
+	% ======================================================
+	\section{Data Splitting}
+	% ======================================================
+	
+	After removing samples with incomplete questions or answers, the dataset is divided into training and validation subsets:
+	
+	\begin{itemize}
+		\item 90\% of the data is used for training (Train).
+		\item 10\% of the data is used for validation (Dev).
+	\end{itemize}
+	
+	The split is performed randomly using a fixed seed. The indices of the training and validation samples are saved in the \texttt{split\_info.json} file.
+	
+	In the LoRA and Standard Adapter implementations, the same data split as the main method is used to ensure that the methods are compared on identical data.
+	
+	% ======================================================
+	\section{Training Procedure}
+	% ======================================================
+	
+	Each method is trained independently. During every epoch, the model is updated using the training data, after which the validation loss on the Dev set is calculated to monitor the learning process.
+	
+	The main training steps are as follows:
+	
+	\begin{enumerate}
+		\item Loading the GPT-2 Medium base model.
+		\item Preparing the dataset and performing tokenization.
+		\item Applying the Adapter or LoRA architecture.
+		\item Identifying the trainable parameters.
+		\item Executing the training loop.
+		\item Computing the training loss.
+		\item Computing the validation loss.
+		\item Saving the best model based on the validation loss.
+	\end{enumerate}
+	
+	In the NHA method, adapter-related weights are saved, and the best epoch is selected based on the Dev loss.
+	
+	The LoRA and Standard Adapter methods are also trained independently, with their respective checkpoints saved separately.
+	
+	% ======================================================
+	\section{Model and Checkpoint Storage}
+	% ======================================================
+	
+	Separate storage directories are designated for each method to prevent overlap between model weights and experimental results.
+	
+	The storage paths are defined as follows:
+	
+	\begin{itemize}
+		\item NHA: \texttt{checkpoints\_glaive}
+		\item LoRA: \texttt{checkpoints\_glaive\_lora}
+		\item Standard Adapter: \texttt{checkpoints\_glaive\_adapter}
+	\end{itemize}
+	
+	Each method's storage directory contains training-related information, best-epoch checkpoints, and final evaluation results.
+	
+	In the NHA method, the trainable weights associated with the Houlsby Attention Head are extracted and saved separately to avoid unnecessarily storing the base model weights.
+	
+	% ======================================================
+	\section{Evaluation Metrics}
+	% ======================================================
+	
+	The following metrics are used to evaluate the quality of the responses generated by the models.
+	
+	\subsection{BLEU}
+	
+	BLEU measures the lexical similarity between a generated response and a reference answer based on N-gram overlap. It is used to assess the degree of overlap between the generated output and the reference in terms of words and word sequences.
+	
+	\subsection{ROUGE-L}
+	
+	ROUGE-L is calculated based on the Longest Common Subsequence (LCS) between the generated response and the reference answer. This metric evaluates the structural and sequential similarity of the generated text.
+	
+	\subsection{F1 Score}
+	
+	The F1 score combines Precision and Recall and is calculated as their harmonic mean. It is used to evaluate the degree of correspondence between the generated response and the reference answer.
+	
+	In this project, the evaluation metrics are used in the final assessment to compare the three methods.
+	
+	% ======================================================
+	\section{Final Comparison of Methods}
+	% ======================================================
+	
+	In the final evaluation stage, the results of the three methods are loaded from their saved evaluation files and presented using comparative tables and plots.
+	
+	The methods under comparison are:
+	
+	\begin{itemize}
+		\item NHA
+		\item LoRA
+		\item Standard Houlsby Adapter
+	\end{itemize}
+	
+	The comparison metrics include BLEU, ROUGE-L, and F1 Score.
+	
+	In the evaluation code, the best-performing method is identified based on the F1 Score. Additionally, the performance difference between the best and worst methods is calculated for each metric to quantify the differences among the architectures.
+	
+	This analysis enables the investigation of the impact of different PEFT architectures on model performance in the Code QA task.
+	
+	% ======================================================
+	\section{Conclusion}
+	% ======================================================
+	
+	In this project, three Parameter-Efficient Fine-Tuning approaches are implemented on GPT-2 Medium for the Glaive Python Code QA task. These approaches include NHA, LoRA, and Standard Houlsby Adapter.
+	
+	By employing similar training configurations, a consistent data split, and shared evaluation metrics, the performance of these methods can be systematically compared.
+	
+	The final evaluation results can be used to analyze the strengths and weaknesses of each architecture, investigate their adaptation capabilities for the programming-related task, and identify a suitable fine-tuning method considering both response quality and computational cost.
+	
+\end{document}

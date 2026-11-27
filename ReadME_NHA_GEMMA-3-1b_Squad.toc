@@ -1,0 +1,37 @@
+\contentsline {section}{\numberline {1}Project Introduction}{3}{section.1}%
+\contentsline {section}{\numberline {2}Research Objectives}{3}{section.2}%
+\contentsline {section}{\numberline {3}Base Model}{3}{section.3}%
+\contentsline {section}{\numberline {4}Dataset}{4}{section.4}%
+\contentsline {subsection}{\numberline {4.1}SQuAD v1.1}{4}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Sample Structure}{4}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Data Splitting}{4}{subsection.4.3}%
+\contentsline {section}{\numberline {5}Method 1: Base Model Evaluation (Zero-Shot)}{5}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Execution Steps}{5}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Purpose of This Stage}{5}{subsection.5.2}%
+\contentsline {section}{\numberline {6}Method 2: New/Parallel Attention Head Adapter (NHA)}{5}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Core Idea}{6}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Architecture of the Additional Module}{6}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Output Combination}{6}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Training Strategy}{7}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Method 3: Low-Rank Adaptation (LoRA)}{7}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Core Idea of LoRA}{7}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}LoRA Configuration}{7}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Target Modules in LoRA}{8}{subsection.7.3}%
+\contentsline {subsubsection}{\numberline {7.3.1}A. Attention Modules}{8}{subsubsection.7.3.1}%
+\contentsline {subsubsection}{\numberline {7.3.2}B. MLP / Feed-Forward Modules}{8}{subsubsection.7.3.2}%
+\contentsline {subsection}{\numberline {7.4}Complete List of Target Modules}{8}{subsection.7.4}%
+\contentsline {subsection}{\numberline {7.5}Advantages of LoRA}{9}{subsection.7.5}%
+\contentsline {section}{\numberline {8}Training Procedure}{9}{section.8}%
+\contentsline {subsection}{\numberline {8.1}General Training Steps}{9}{subsection.8.1}%
+\contentsline {subsection}{\numberline {8.2}Objective Function}{10}{subsection.8.2}%
+\contentsline {section}{\numberline {9}Evaluation Metrics}{10}{section.9}%
+\contentsline {subsection}{\numberline {9.1}Exact Match (EM)}{10}{subsection.9.1}%
+\contentsline {subsection}{\numberline {9.2}Token-Level F1 Score}{10}{subsection.9.2}%
+\contentsline {subsection}{\numberline {9.3}Answer Normalization}{11}{subsection.9.3}%
+\contentsline {section}{\numberline {10}Comparative Experimental Design}{11}{section.10}%
+\contentsline {subsection}{\numberline {10.1}Methods Under Comparison}{11}{subsection.10.1}%
+\contentsline {paragraph}{Method 1: Base Model (Zero-Shot)}{11}{subsection.10.1}%
+\contentsline {paragraph}{Method 2: NHA}{11}{subsection.10.1}%
+\contentsline {paragraph}{Method 3: LoRA}{11}{subsection.10.1}%
+\contentsline {subsection}{\numberline {10.2}Comparison Criteria}{11}{subsection.10.2}%
+\contentsline {section}{\numberline {11}Conclusion}{12}{section.11}%
